@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>메소 계산기</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --line:#e3e6ea; --text:#1d2330; --sub:#667085; --accent:#2f5fd0; --good:#1f7a4d; --bad:#b42318; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif; font-size:15px; }
+  header { padding:18px 16px 6px; max-width:760px; margin:0 auto; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:4px 0 0; color:var(--sub); font-size:13px; }
+  nav { display:flex; gap:6px; max-width:760px; margin:10px auto 0; padding:0 16px; }
+  nav button { flex:1; padding:10px 6px; border:1px solid var(--line); background:#fff; border-radius:8px; font-size:14px; cursor:pointer; color:var(--text); }
+  nav button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  main { max-width:760px; margin:0 auto; padding:12px 16px 40px; }
+  section { display:none; }
+  section.on { display:block; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:12px; }
+  .card h2 { font-size:15px; margin:0 0 10px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 12px; }
+  label { display:block; font-size:12.5px; color:var(--sub); margin-bottom:3px; }
+  input, select { width:100%; padding:8px 9px; border:1px solid var(--line); border-radius:6px; font-size:15px; background:#fff; color:var(--text); }
+  input:focus, select:focus { outline:2px solid #c9d7f7; border-color:var(--accent); }
+  .big { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .stat { border:1px solid var(--line); border-radius:8px; padding:10px; }
+  .stat .k { font-size:12px; color:var(--sub); }
+  .stat .v { font-size:20px; font-weight:bold; margin-top:2px; }
+  .stat .u { font-size:13px; font-weight:normal; color:var(--sub); }
+  ol.steps { margin:0; padding-left:20px; line-height:1.75; }
+  ol.steps b { font-weight:bold; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { border-bottom:1px solid var(--line); padding:7px 6px; text-align:right; }
+  th:first-child, td:first-child { text-align:left; }
+  th { font-size:12.5px; color:var(--sub); font-weight:normal; }
+  tr.cur td { background:#eef3ff; font-weight:bold; }
+  .good { color:var(--good); }
+  .bad { color:var(--bad); }
+  .note { font-size:12.5px; color:var(--sub); line-height:1.6; margin:8px 0 0; }
+  .row { display:flex; gap:8px; justify-content:flex-end; margin-top:10px; }
+  .row button { padding:7px 12px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; font-size:13px; }
+  a { color:var(--accent); }
+  @media (max-width:520px) { .grid { grid-template-columns:1fr 1fr; } .stat .v { font-size:18px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>메소 계산기</h1>
+  <p>값을 바꾸면 바로 다시 계산합니다. 넣은 값은 이 기기에 저장됩니다.</p>
+</header>
+<nav>
+  <button data-tab="t1" class="on">메소 옮기기</button>
+  <button data-tab="t2">다른 월드 아이템</button>
+  <button data-tab="t3">시세별 표</button>
+</nav>
+<main>
+
+<section id="t1" class="on">
+  <div class="card">
+    <h2>입력</h2>
+    <div class="grid">
+      <div><label>현금 시세 (원 / 1억)</label><input type="number" id="cashPrice" step="10"></div>
+      <div><label>산 메소 (억)</label><input type="number" id="buyAmt" step="1"></div>
+      <div><label>경매장 수수료 (%)</label><input type="number" id="aucFee" step="0.5"></div>
+      <div><label>경매장 수수료 부담</label>
+        <select id="aucPayer"><option value="me">받는 쪽에서 차감</option><option value="seller">판매자가 부담</option></select></div>
+      <div><label>메소마켓 판매 시세 (포인트 / 1억)</label><input type="number" id="sellPrice" step="10"></div>
+      <div><label>메소 판매 수수료 (%)</label><input type="number" id="sellFee" step="0.5"></div>
+      <div><label>메소마켓 구매 시세 (포인트 / 1억)</label><input type="number" id="buyPrice" step="10"></div>
+      <div><label>메소 구매 수수료 (%)</label><input type="number" id="buyFee" step="0.5"></div>
+      <div><label>메이플포인트 단가 (원 / 포인트)</label><input type="number" id="mpWon" step="0.01"></div>
+      <div><label>받고 싶은 메소 (억)</label><input type="number" id="target" step="1"></div>
+    </div>
+    <div class="row"><button id="reset">기본값으로</button></div>
+  </div>
+
+  <div class="card">
+    <h2>결과</h2>
+    <div class="big">
+      <div class="stat"><div class="k">도착하는 메소</div><div class="v" id="oFinal"></div></div>
+      <div class="stat"><div class="k">실제 단가</div><div class="v" id="oUnit"></div></div>
+      <div class="stat"><div class="k">메이플포인트로 바로 살 때</div><div class="v" id="oDirect"></div></div>
+      <div class="stat"><div class="k">바로 살 때보다</div><div class="v" id="oSave"></div></div>
+    </div>
+    <ol class="steps" id="oSteps" style="margin-top:12px"></ol>
+    <p class="note" id="oReverse"></p>
+  </div>
+</section>
+
+<section id="t2">
+  <div class="card">
+    <h2>입력</h2>
+    <div class="grid">
+      <div><label>아이템 가격 (억)</label><input type="number" id="itemPrice" step="1"></div>
+      <div><label>다른 월드 구매 수수료 (%)</label><input type="number" id="itemFee" step="1"></div>
+      <div><label>변환 비율 (포인트 / 1억)</label><input type="number" id="ratio" step="10"></div>
+      <div><label>최소 수수료 (포인트)</label><input type="number" id="minFee" step="1"></div>
+    </div>
+    <p class="note">메소 값의 원 환산에는 '메소 옮기기' 탭의 실제 단가를 씁니다. 변환 비율은 매일 오전 10시에 바뀌므로 옥션 구매 창에 나오는 수수료와 맞춰 고쳐 넣으세요.</p>
+  </div>
+  <div class="card">
+    <h2>결과</h2>
+    <div class="big">
+      <div class="stat"><div class="k">추가 수수료</div><div class="v" id="iFee"></div></div>
+      <div class="stat"><div class="k">수수료 원 환산</div><div class="v" id="iFeeWon"></div></div>
+      <div class="stat"><div class="k">아이템 메소 값 (원 환산)</div><div class="v" id="iMeso"></div></div>
+      <div class="stat"><div class="k">합계 (원 환산)</div><div class="v" id="iTotal"></div></div>
+    </div>
+    <p class="note" id="iNote"></p>
+  </div>
+  <div class="card">
+    <h2>아이템 가격별 수수료</h2>
+    <table id="iTable"></table>
+  </div>
+</section>
+
+<section id="t3">
+  <div class="card">
+    <h2>현금 시세별 실제 단가</h2>
+    <table id="cTable"></table>
+    <p class="note" id="cNote"></p>
+  </div>
+</section>
+
+<div class="card">
+  <h2>기준</h2>
+  <p class="note" style="margin-top:0">
+    챌린저스4는 에오스, 핼리오스와 같은 2그룹으로 메이플 옥션과 메소마켓을 함께 씁니다(챌린저스 월드 시즌 5, 2026-12-17 업데이트).
+    다른 월드 아이템을 사면 아이템 가격의 10 % 가치에 해당하는 메이플포인트가 추가 수수료로 들고, 최소 수수료는 1 포인트입니다(메이플 옥션 안내, 2026-12-23 점검으로 10 포인트에서 1 포인트로 내림).
+    일부 아이템은 챌린저스 월드와 다른 월드 사이에 거래가 제한됩니다.
+    경매장 수수료는 기본 5 %, MVP 스페셜 또는 프리미엄 PC방은 3 % 입니다. 메소마켓 수수료 기본값 1 % 는 공식 안내에서 찾지 못한 값이니 거래 창의 금액과 맞춰 보세요.
+  </p>
+  <p class="note">
+    <a href="https://maplestory.nexon.com/News/Update/819" target="_blank" rel="noopener">2026-12-17 업데이트 (챌린저스 월드 시즌 5)</a> ·
+    <a href="https://maplestory.nexon.com/guide/n23gameinformation/articles/394" target="_blank" rel="noopener">메이플 옥션 안내</a>
+  </p>
+</div>
+</main>
+
+<script src="calc.js"></script>
+<script>
+const DEF = { cashPrice:850, buyAmt:100, aucFee:3, aucPayer:'me', sellPrice:1150, sellFee:1, buyPrice:1150, buyFee:0,
+              mpWon:1, target:100, itemPrice:10, itemFee:10, ratio:1150, minFee:1 };
+const KEY = 'mesoCalc_v1';
+const ids = Object.keys(DEF);
+const $ = id => document.getElementById(id);
+const n0 = x => Math.round(x).toLocaleString('ko-KR');
+const n2 = x => x.toLocaleString('ko-KR', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const pct = x => (x * 100).toFixed(1) + ' %';
+
+function load() {
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { s = {}; }
+  ids.forEach(k => { $(k).value = (s[k] !== undefined ? s[k] : DEF[k]); });
+}
+function read() {
+  const v = {};
+  ids.forEach(k => { v[k] = (k === 'aucPayer') ? $(k).value : parseFloat($(k).value); });
+  return v;
+}
+function valid(v) {
+  return ids.every(k => k === 'aucPayer' || Number.isFinite(v[k])) && v.buyAmt > 0 && v.sellPrice > 0 && v.buyPrice > 0
+         && v.aucFee < 100 && v.sellFee < 100 && v.buyFee < 100 && v.target >= 0;
+}
+
+function render() {
+  const v = read();
+  localStorage.setItem(KEY, JSON.stringify(v));
+  if (!valid(v)) { $('oFinal').textContent = '입력 확인'; return; }
+  const r = routeCalc(v);
+
+  $('oFinal').innerHTML = n2(r.finalMeso) + ' <span class="u">억</span>';
+  $('oUnit').innerHTML = n0(r.unit) + ' <span class="u">원 / 1억</span>';
+  $('oDirect').innerHTML = n0(r.directUnit) + ' <span class="u">원 / 1억</span>';
+  $('oSave').innerHTML = '<span class="' + (r.saving >= 0 ? 'good' : 'bad') + '">' + pct(Math.abs(r.saving)) + (r.saving >= 0 ? ' 쌈' : ' 비쌈') + '</span>';
+
+  const aucLine = v.aucPayer === 'seller'
+    ? '경매장 수수료는 판매자 부담이라 <b>' + n2(r.afterAuc) + '억</b>이 그대로 들어옵니다.'
+    : '경매장 수수료 ' + v.aucFee + ' % 를 떼면 <b>' + n2(r.afterAuc) + '억</b>이 남습니다.';
+  $('oSteps').innerHTML = [
+    '현금 구매: ' + n2(v.buyAmt) + '억 × ' + n0(v.cashPrice) + '원 = <b>' + n0(r.cost) + '원</b>',
+    aucLine,
+    '메소마켓 판매: ' + n2(r.afterAuc) + '억 × ' + n0(v.sellPrice) + ' = ' + n0(r.mpGross) + ' 포인트, 수수료 ' + v.sellFee + ' % 를 떼면 <b>' + n0(r.mp) + ' 포인트</b>',
+    '메소마켓 구매: ' + n0(r.mp) + ' ÷ ' + n0(v.buyPrice) + (v.buyFee ? ', 수수료 ' + v.buyFee + ' % 를 떼면' : ' =') + ' <b>' + n2(r.finalMeso) + '억</b>'
+  ].map(x => '<li>' + x + '</li>').join('');
+
+  $('oReverse').innerHTML = '산 메소의 ' + pct(r.keep) + ' 가 도착합니다. ' + n2(v.target) + '억을 받으려면 <b>' + n2(r.needBuy) + '억</b>(약 ' + n0(r.needCost) + '원)을 사면 됩니다. '
+    + '현금 시세가 <b>' + n0(r.breakEven) + '원</b>보다 비싸면 메이플포인트로 바로 사는 쪽이 더 쌉니다.';
+
+  // item tab
+  const q = { price:v.itemPrice, feePct:v.itemFee, ratio:v.ratio, minFee:v.minFee, mpWon:v.mpWon, mesoUnit:r.unit };
+  const f = itemFeeCalc(q);
+  $('iFee').innerHTML = n0(f.feeMp) + ' <span class="u">포인트</span>';
+  $('iFeeWon').innerHTML = n0(f.feeWon) + ' <span class="u">원</span>';
+  $('iMeso').innerHTML = n0(f.mesoWon) + ' <span class="u">원</span>';
+  $('iTotal').innerHTML = n0(f.totalWon) + ' <span class="u">원</span>';
+  $('iNote').innerHTML = n2(v.itemPrice) + '억 × ' + v.itemFee + ' % × ' + n0(v.ratio) + ' = ' + n0(f.feeMp) + ' 포인트'
+    + (f.minApplied ? '(최소 수수료 적용)' : '') + '. 메소 ' + n2(v.itemPrice) + '억은 따로 냅니다. '
+    + '수수료를 메소로 치면 약 ' + n2(f.feeMp / v.buyPrice) + '억입니다(메소마켓 구매 시세 기준).';
+  const prices = [1, 5, 10, 30, 50, 100, 300, 500, 1000];
+  if (!prices.includes(v.itemPrice) && v.itemPrice > 0) { prices.push(v.itemPrice); prices.sort((a, b) => a - b); }
+  $('iTable').innerHTML = '<tr><th>아이템 가격 (억)</th><th>수수료 (포인트)</th><th>수수료 (원)</th><th>합계 (원)</th></tr>'
+    + prices.map(p => { const g = itemFeeCalc({ ...q, price:p });
+        return '<tr' + (p === v.itemPrice ? ' class="cur"' : '') + '><td>' + n2(p) + '</td><td>' + n0(g.feeMp) + '</td><td>' + n0(g.feeWon) + '</td><td>' + n0(g.totalWon) + '</td></tr>'; }).join('');
+
+  // cash price table
+  const base = Math.round(v.cashPrice / 50) * 50;
+  const rows = [];
+  for (let c = base - 200; c <= base + 200; c += 50) if (c > 0) rows.push(c);
+  if (!rows.includes(v.cashPrice)) { rows.push(v.cashPrice); rows.sort((a, b) => a - b); }
+  $('cTable').innerHTML = '<tr><th>현금 시세 (원 / 1억)</th><th>실제 단가 (원 / 1억)</th><th>' + n0(v.target) + '억 받는 비용 (원)</th><th>바로 살 때보다</th></tr>'
+    + rows.map(c => { const g = routeCalc({ ...v, cashPrice:c });
+        return '<tr' + (c === v.cashPrice ? ' class="cur"' : '') + '><td>' + n0(c) + '</td><td>' + n0(g.unit) + '</td><td>' + n0(g.needCost) + '</td><td class="' + (g.saving >= 0 ? 'good' : 'bad') + '">'
+          + pct(Math.abs(g.saving)) + (g.saving >= 0 ? ' 쌈' : ' 비쌈') + '</td></tr>'; }).join('');
+  $('cNote').textContent = '나머지 값은 \'메소 옮기기\' 탭의 입력을 그대로 씁니다. 메소마켓 판매 · 구매 시세가 같으면 실제 단가는 시세와 상관없이 현금 시세와 수수료로만 정해집니다.';
+}
+
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
+}));
+ids.forEach(k => $(k).addEventListener('input', render));
+$('reset').addEventListener('click', () => { localStorage.removeItem(KEY); load(); render(); });
+load(); render();
+</script>
+</body>
+</html>
