@@ -2,58 +2,109 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="메소 계산기">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>메소 계산기</title>
+<script>
+  // Apply saved theme before first paint to avoid a light flash in dark mode.
+  (function () { try { var t = localStorage.getItem('mesoTheme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {} })();
+</script>
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --line:#e3e6ea; --text:#1d2330; --sub:#667085; --accent:#2f5fd0; --good:#1f7a4d; --bad:#b42318; }
+  :root {
+    --bg:#f6f7f9; --card:#fff; --line:#e3e6ea; --text:#1d2330; --sub:#5f6b7d; --accent:#2f5fd0; --accent-t:#fff;
+    --good:#1f7a4d; --bad:#b42318; --cur:#eef3ff; --focus:#c9d7f7; --bar:rgba(255,255,255,.94); color-scheme:light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#0f1115; --card:#171a20; --line:#2a2f38; --text:#e6e8ec; --sub:#9aa3b2; --accent:#6d93f0; --accent-t:#0f1115;
+      --good:#4cc38a; --bad:#f07167; --cur:#1d2740; --focus:#2c3f6e; --bar:rgba(23,26,32,.94); color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#0f1115; --card:#171a20; --line:#2a2f38; --text:#e6e8ec; --sub:#9aa3b2; --accent:#6d93f0; --accent-t:#0f1115;
+    --good:#4cc38a; --bad:#f07167; --cur:#1d2740; --focus:#2c3f6e; --bar:rgba(23,26,32,.94); color-scheme:dark;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif; font-size:15px; }
-  header { padding:18px 16px 6px; max-width:760px; margin:0 auto; }
+  html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--text); font-size:15px; line-height:1.45;
+         font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+         -webkit-tap-highlight-color:transparent; font-variant-numeric:tabular-nums; }
+  button, input, select { font:inherit; color:inherit; touch-action:manipulation; }
+  .wrap { max-width:760px; margin:0 auto; padding-left:max(14px, env(safe-area-inset-left)); padding-right:max(14px, env(safe-area-inset-right)); }
+  header { padding-top:max(14px, env(safe-area-inset-top)); display:flex; align-items:center; justify-content:space-between; gap:10px; }
   header h1 { margin:0; font-size:20px; }
-  header p { margin:4px 0 0; color:var(--sub); font-size:13px; }
-  nav { display:flex; gap:6px; max-width:760px; margin:10px auto 0; padding:0 16px; }
-  nav button { flex:1; padding:10px 6px; border:1px solid var(--line); background:#fff; border-radius:8px; font-size:14px; cursor:pointer; color:var(--text); }
-  nav button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
-  main { max-width:760px; margin:0 auto; padding:12px 16px 40px; }
+  #theme { min-height:40px; padding:0 12px; border:1px solid var(--line); background:var(--card); border-radius:20px; font-size:13.5px; cursor:pointer; }
+  .lead { margin:4px 0 0; color:var(--sub); font-size:13px; }
+  nav { position:sticky; top:0; z-index:5; background:var(--bg); padding-top:10px; padding-bottom:8px; display:flex; gap:6px; }
+  nav button { flex:1; min-height:44px; padding:0 4px; border:1px solid var(--line); background:var(--card); border-radius:10px; font-size:14px; cursor:pointer; }
+  nav button.on { background:var(--accent); color:var(--accent-t); border-color:var(--accent); font-weight:bold; }
+  main { padding-top:4px; padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
   section { display:none; }
   section.on { display:block; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
   .card h2 { font-size:15px; margin:0 0 10px; }
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 12px; }
-  label { display:block; font-size:12.5px; color:var(--sub); margin-bottom:3px; }
-  input, select { width:100%; padding:8px 9px; border:1px solid var(--line); border-radius:6px; font-size:15px; background:#fff; color:var(--text); }
-  input:focus, select:focus { outline:2px solid #c9d7f7; border-color:var(--accent); }
-  .big { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .stat { border:1px solid var(--line); border-radius:8px; padding:10px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 10px; align-items:end; }
+  .one { grid-template-columns:1fr; }
+  label { display:block; font-size:12.5px; color:var(--sub); margin-bottom:4px; line-height:1.3; }
+  /* 16px or larger stops iOS Safari from zooming in on focus */
+  input, select { width:100%; min-height:46px; padding:0 11px; border:1px solid var(--line); border-radius:8px; font-size:16px;
+                  background:var(--bg); -webkit-appearance:none; appearance:none; }
+  select { background-image:linear-gradient(45deg, transparent 50%, var(--sub) 50%), linear-gradient(135deg, var(--sub) 50%, transparent 50%);
+           background-position:calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size:5px 5px; background-repeat:no-repeat; padding-right:28px; }
+  input:focus, select:focus { outline:3px solid var(--focus); border-color:var(--accent); }
+  .big { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .stat { border:1px solid var(--line); border-radius:10px; padding:10px; min-width:0; }
   .stat .k { font-size:12px; color:var(--sub); }
-  .stat .v { font-size:20px; font-weight:bold; margin-top:2px; }
+  .stat .v { font-size:20px; font-weight:bold; margin-top:2px; overflow-wrap:anywhere; }
   .stat .u { font-size:13px; font-weight:normal; color:var(--sub); }
-  ol.steps { margin:0; padding-left:20px; line-height:1.75; }
-  ol.steps b { font-weight:bold; }
+  ol.steps { margin:12px 0 0; padding-left:20px; line-height:1.7; }
+  .scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; margin:0 -14px; padding:0 14px; }
   table { width:100%; border-collapse:collapse; font-size:14px; }
-  th, td { border-bottom:1px solid var(--line); padding:7px 6px; text-align:right; }
+  th, td { border-bottom:1px solid var(--line); padding:8px 6px; text-align:right; white-space:nowrap; }
   th:first-child, td:first-child { text-align:left; }
-  th { font-size:12.5px; color:var(--sub); font-weight:normal; }
-  tr.cur td { background:#eef3ff; font-weight:bold; }
-  #mTable { font-size:13px; } #mTable td, #mTable th { white-space:nowrap; padding:7px 5px; }
+  th { font-size:12.5px; color:var(--sub); font-weight:normal; white-space:normal; vertical-align:bottom; line-height:1.3; }
+  #cTable th, #iTable th { word-break:keep-all; }
+  tr.cur td { background:var(--cur); font-weight:bold; }
+  #mTable { font-size:13.5px; }
+  #mTable td:first-child, #mTable th:first-child { position:sticky; left:0; background:var(--card); z-index:1; }
   .good { color:var(--good); }
   .bad { color:var(--bad); }
-  .note { font-size:12.5px; color:var(--sub); line-height:1.6; margin:8px 0 0; }
-  .row { display:flex; gap:8px; justify-content:flex-end; margin-top:10px; }
-  .row button { padding:7px 12px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; font-size:13px; }
+  .note { font-size:12.5px; color:var(--sub); line-height:1.6; margin:10px 0 0; }
+  .row { display:flex; justify-content:flex-end; margin-top:12px; }
+  .row button { min-height:40px; padding:0 14px; border:1px solid var(--line); border-radius:8px; background:var(--card); cursor:pointer; font-size:13.5px; }
   a { color:var(--accent); }
-  @media (max-width:520px) { .grid { grid-template-columns:1fr 1fr; } .stat .v { font-size:18px; } }
+  #bar { position:fixed; left:0; right:0; bottom:0; z-index:6; background:var(--bar); border-top:1px solid var(--line);
+         -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); padding:10px 14px calc(10px + env(safe-area-inset-bottom)); }
+  #bar .in { max-width:760px; margin:0 auto; display:flex; justify-content:space-around; gap:8px; text-align:center; }
+  #bar .k { font-size:11.5px; color:var(--sub); }
+  #bar .v { font-size:17px; font-weight:bold; }
+  #bar.hide { display:none; }
+  @media (min-width:600px) { .grid { grid-template-columns:1fr 1fr 1fr; } .big { grid-template-columns:repeat(4, 1fr); } .one { grid-template-columns:1fr 1fr; } }
+  @media (max-width:360px) { .stat .v { font-size:17px; } nav button { font-size:13px; } }
+  @media (prefers-reduced-motion: no-preference) { nav button, #theme { transition:background-color .15s, color .15s; } }
 </style>
 </head>
 <body>
+<div class="wrap">
 <header>
   <h1>메소 계산기</h1>
-  <p>값을 바꾸면 바로 다시 계산합니다. 넣은 값은 이 기기에 저장됩니다.</p>
+  <button id="theme" type="button" aria-label="화면 테마 바꾸기">테마: 자동</button>
 </header>
-<nav>
-  <button data-tab="t1" class="on">메소 옮기기</button>
-  <button data-tab="t2">다른 월드 아이템</button>
-  <button data-tab="t3">시세별 표</button>
+<p class="lead">값을 바꾸면 바로 다시 계산합니다. 넣은 값은 이 기기에 저장됩니다.</p>
+<nav role="tablist">
+  <button type="button" data-tab="t1" class="on" role="tab">메소 옮기기</button>
+  <button type="button" data-tab="t2" role="tab">아이템 수수료</button>
+  <button type="button" data-tab="t3" role="tab">시세별 표</button>
 </nav>
 <main>
 
@@ -61,19 +112,19 @@
   <div class="card">
     <h2>입력</h2>
     <div class="grid">
-      <div><label>현금 시세 (원 / 1억)</label><input type="number" id="cashPrice" step="10"></div>
-      <div><label>산 메소 (억)</label><input type="number" id="buyAmt" step="1"></div>
-      <div><label>경매장 수수료 (%)</label><input type="number" id="aucFee" step="0.5"></div>
-      <div><label>경매장 수수료 부담</label>
-        <select id="aucPayer"><option value="me">받는 쪽에서 차감</option><option value="seller">판매자가 부담</option></select></div>
-      <div><label>메소마켓 판매 시세 (포인트 / 1억)</label><input type="number" id="sellPrice" step="10"></div>
-      <div><label>메소 판매 수수료 (%)</label><input type="number" id="sellFee" step="0.5"></div>
-      <div><label>메소마켓 구매 시세 (포인트 / 1억)</label><input type="number" id="buyPrice" step="10"></div>
-      <div><label>메소 구매 수수료 (%)</label><input type="number" id="buyFee" step="0.5"></div>
-      <div><label>메이플포인트 단가 (원 / 포인트)</label><input type="number" id="mpWon" step="0.01"></div>
-      <div><label>받고 싶은 메소 (억)</label><input type="number" id="target" step="1"></div>
+      <div><label for="cashPrice">현금 시세 (원 / 1억)</label><input type="text" inputmode="decimal" id="cashPrice" enterkeyhint="next"></div>
+      <div><label for="buyAmt">산 메소 (억)</label><input type="text" inputmode="decimal" id="buyAmt" enterkeyhint="next"></div>
+      <div><label for="aucFee">경매장 수수료 (%)</label><input type="text" inputmode="decimal" id="aucFee" enterkeyhint="next"></div>
+      <div><label for="aucPayer">경매장 수수료 부담</label>
+        <select id="aucPayer"><option value="me">내가 부담</option><option value="seller">판매자 부담</option></select></div>
+      <div><label for="sellPrice">메소마켓 판매 시세 (포인트/1억)</label><input type="text" inputmode="decimal" id="sellPrice" enterkeyhint="next"></div>
+      <div><label for="sellFee">메소 판매 수수료 (%)</label><input type="text" inputmode="decimal" id="sellFee" enterkeyhint="next"></div>
+      <div><label for="buyPrice">메소마켓 구매 시세 (포인트/1억)</label><input type="text" inputmode="decimal" id="buyPrice" enterkeyhint="next"></div>
+      <div><label for="buyFee">메소 구매 수수료 (%)</label><input type="text" inputmode="decimal" id="buyFee" enterkeyhint="next"></div>
+      <div><label for="mpWon">포인트 단가 (원/포인트)</label><input type="text" inputmode="decimal" id="mpWon" enterkeyhint="next"></div>
+      <div><label for="target">받고 싶은 메소 (억)</label><input type="text" inputmode="decimal" id="target" enterkeyhint="done"></div>
     </div>
-    <div class="row"><button id="reset">기본값으로</button></div>
+    <div class="row"><button type="button" id="reset">기본값으로</button></div>
   </div>
 
   <div class="card">
@@ -84,7 +135,7 @@
       <div class="stat"><div class="k">메이플포인트로 바로 살 때</div><div class="v" id="oDirect"></div></div>
       <div class="stat"><div class="k">바로 살 때보다</div><div class="v" id="oSave"></div></div>
     </div>
-    <ol class="steps" id="oSteps" style="margin-top:12px"></ol>
+    <ol class="steps" id="oSteps"></ol>
     <p class="note" id="oReverse"></p>
   </div>
 </section>
@@ -93,10 +144,10 @@
   <div class="card">
     <h2>입력</h2>
     <div class="grid">
-      <div><label>아이템 가격 (억)</label><input type="number" id="itemPrice" step="1"></div>
-      <div><label>다른 월드 구매 수수료 (%)</label><input type="number" id="itemFee" step="1"></div>
-      <div><label>변환 비율 (포인트 / 1억)</label><input type="number" id="ratio" step="10"></div>
-      <div><label>최소 수수료 (포인트)</label><input type="number" id="minFee" step="1"></div>
+      <div><label for="itemPrice">아이템 가격 (억)</label><input type="text" inputmode="decimal" id="itemPrice" enterkeyhint="next"></div>
+      <div><label for="itemFee">다른 월드 구매 수수료 (%)</label><input type="text" inputmode="decimal" id="itemFee" enterkeyhint="next"></div>
+      <div><label for="ratio">변환 비율 (포인트 / 1억)</label><input type="text" inputmode="decimal" id="ratio" enterkeyhint="next"></div>
+      <div><label for="minFee">최소 수수료 (포인트)</label><input type="text" inputmode="decimal" id="minFee" enterkeyhint="done"></div>
     </div>
     <p class="note">메소 값의 원 환산에는 '메소 옮기기' 탭의 실제 단가를 씁니다. 변환 비율은 매일 오전 10시에 바뀌므로 옥션 구매 창에 나오는 수수료와 맞춰 고쳐 넣으세요.</p>
   </div>
@@ -112,23 +163,23 @@
   </div>
   <div class="card">
     <h2>아이템 가격별 수수료</h2>
-    <table id="iTable"></table>
+    <div class="scroll"><table id="iTable"></table></div>
   </div>
 </section>
 
 <section id="t3">
   <div class="card">
     <h2>구매량 · 현금 시세별 도착 메소와 비용</h2>
-    <div class="grid" style="grid-template-columns:1fr">
-      <div><label>구매량 (억, 쉼표로 여러 개)</label><input type="text" id="cmpAmts" inputmode="decimal"></div>
-      <div><label>현금 시세 (원 / 1억, 쉼표로 여러 개)</label><input type="text" id="cmpPrices" inputmode="decimal"></div>
+    <div class="grid one">
+      <div><label for="cmpAmts">구매량 (억, 쉼표로 여러 개)</label><input type="text" inputmode="text" id="cmpAmts" enterkeyhint="next"></div>
+      <div><label for="cmpPrices">현금 시세 (원 / 1억, 쉼표로 여러 개)</label><input type="text" inputmode="text" id="cmpPrices" enterkeyhint="done"></div>
     </div>
-    <div style="overflow-x:auto; margin-top:10px"><table id="mTable"></table></div>
+    <div class="scroll" style="margin-top:10px"><table id="mTable"></table></div>
     <p class="note">도착 메소는 구매량과 수수료로만 정해지고 현금 시세와는 상관없습니다. 표의 금액은 그만큼 사는 데 드는 현금입니다. 수수료와 메소마켓 시세는 '메소 옮기기' 탭의 입력을 씁니다.</p>
   </div>
   <div class="card">
     <h2>현금 시세별 실제 단가</h2>
-    <table id="cTable"></table>
+    <div class="scroll"><table id="cTable"></table></div>
     <p class="note" id="cNote"></p>
   </div>
 </section>
@@ -147,6 +198,9 @@
   </p>
 </div>
 </main>
+</div>
+
+<div id="bar" aria-live="polite"><div class="in" id="barIn"></div></div>
 
 <script src="calc.js"></script>
 <script>
@@ -154,39 +208,55 @@ const DEF = { cashPrice:850, buyAmt:100, aucFee:3, aucPayer:'me', sellPrice:1150
               mpWon:1, target:100, itemPrice:10, itemFee:10, ratio:1150, minFee:1,
               cmpAmts:'50, 100, 200, 300, 500, 1000', cmpPrices:'800, 850, 900, 950, 1000' };
 const TEXT = ['aucPayer', 'cmpAmts', 'cmpPrices'];
-const list = s => String(s).split(/[,\s]+/).map(Number).filter(x => Number.isFinite(x) && x > 0);
-const KEY = 'mesoCalc_v1';
+const KEY = 'mesoCalc_v1', TKEY = 'mesoTheme', TABKEY = 'mesoTab';
 const ids = Object.keys(DEF);
 const $ = id => document.getElementById(id);
+const num = s => parseFloat(String(s).replace(/,/g, '').trim());
+const list = s => String(s).split(/[,\s]+/).map(Number).filter(x => Number.isFinite(x) && x > 0);
 const n0 = x => Math.round(x).toLocaleString('ko-KR');
 const n2 = x => x.toLocaleString('ko-KR', { minimumFractionDigits:2, maximumFractionDigits:2 });
 const pct = x => (x * 100).toFixed(1) + ' %';
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+                del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+let tab = 't1', last = null;
 
 function load() {
   let s = {};
-  try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { s = {}; }
+  try { s = JSON.parse(store.get(KEY) || '{}'); } catch (e) { s = {}; }
   ids.forEach(k => { $(k).value = (s[k] !== undefined ? s[k] : DEF[k]); });
 }
 function read() {
   const v = {};
-  ids.forEach(k => { v[k] = TEXT.includes(k) ? $(k).value : parseFloat($(k).value); });
+  ids.forEach(k => { v[k] = TEXT.includes(k) ? $(k).value : num($(k).value); });
   return v;
 }
 function valid(v) {
   return ids.every(k => TEXT.includes(k) || Number.isFinite(v[k])) && v.buyAmt > 0 && v.sellPrice > 0 && v.buyPrice > 0
-         && v.aucFee < 100 && v.sellFee < 100 && v.buyFee < 100 && v.target >= 0;
+         && v.aucFee < 100 && v.sellFee < 100 && v.buyFee < 100 && v.target >= 0 && v.ratio >= 0 && v.itemPrice >= 0;
+}
+const saveTag = s => '<span class="' + (s >= 0 ? 'good' : 'bad') + '">' + pct(Math.abs(s)) + (s >= 0 ? ' 쌈' : ' 비쌈') + '</span>';
+
+function bar() {
+  const b = $('bar');
+  if (!last || tab === 't3') { b.classList.add('hide'); return; }
+  b.classList.remove('hide');
+  const cell = (k, v) => '<div><div class="k">' + k + '</div><div class="v">' + v + '</div></div>';
+  $('barIn').innerHTML = tab === 't1'
+    ? cell('도착', n2(last.r.finalMeso) + '억') + cell('실제 단가', n0(last.r.unit) + '원') + cell('바로 살 때보다', saveTag(last.r.saving))
+    : cell('추가 수수료', n0(last.f.feeMp) + ' P') + cell('합계', n0(last.f.totalWon) + '원');
 }
 
 function render() {
   const v = read();
-  localStorage.setItem(KEY, JSON.stringify(v));
-  if (!valid(v)) { $('oFinal').textContent = '입력 확인'; return; }
+  store.set(KEY, JSON.stringify(v));
+  if (!valid(v)) { $('oFinal').textContent = '입력 확인'; last = null; bar(); return; }
   const r = routeCalc(v);
 
   $('oFinal').innerHTML = n2(r.finalMeso) + ' <span class="u">억</span>';
   $('oUnit').innerHTML = n0(r.unit) + ' <span class="u">원 / 1억</span>';
   $('oDirect').innerHTML = n0(r.directUnit) + ' <span class="u">원 / 1억</span>';
-  $('oSave').innerHTML = '<span class="' + (r.saving >= 0 ? 'good' : 'bad') + '">' + pct(Math.abs(r.saving)) + (r.saving >= 0 ? ' 쌈' : ' 비쌈') + '</span>';
+  $('oSave').innerHTML = saveTag(r.saving);
 
   const aucLine = v.aucPayer === 'seller'
     ? '경매장 수수료는 판매자 부담이라 <b>' + n2(r.afterAuc) + '억</b>이 그대로 들어옵니다.'
@@ -197,7 +267,6 @@ function render() {
     '메소마켓 판매: ' + n2(r.afterAuc) + '억 × ' + n0(v.sellPrice) + ' = ' + n0(r.mpGross) + ' 포인트, 수수료 ' + v.sellFee + ' % 를 떼면 <b>' + n0(r.mp) + ' 포인트</b>',
     '메소마켓 구매: ' + n0(r.mp) + ' ÷ ' + n0(v.buyPrice) + (v.buyFee ? ', 수수료 ' + v.buyFee + ' % 를 떼면' : ' =') + ' <b>' + n2(r.finalMeso) + '억</b>'
   ].map(x => '<li>' + x + '</li>').join('');
-
   $('oReverse').innerHTML = '산 메소의 ' + pct(r.keep) + ' 가 도착합니다. ' + n2(v.target) + '억을 받으려면 <b>' + n2(r.needBuy) + '억</b>(약 ' + n0(r.needCost) + '원)을 사면 됩니다. '
     + '현금 시세가 <b>' + n0(r.breakEven) + '원</b>보다 비싸면 메이플포인트로 바로 사는 쪽이 더 쌉니다.';
 
@@ -234,18 +303,59 @@ function render() {
   if (!rows.includes(v.cashPrice)) { rows.push(v.cashPrice); rows.sort((a, b) => a - b); }
   $('cTable').innerHTML = '<tr><th>현금 시세 (원 / 1억)</th><th>실제 단가 (원 / 1억)</th><th>' + n0(v.target) + '억 받는 비용 (원)</th><th>바로 살 때보다</th></tr>'
     + rows.map(c => { const g = routeCalc({ ...v, cashPrice:c });
-        return '<tr' + (c === v.cashPrice ? ' class="cur"' : '') + '><td>' + n0(c) + '</td><td>' + n0(g.unit) + '</td><td>' + n0(g.needCost) + '</td><td class="' + (g.saving >= 0 ? 'good' : 'bad') + '">'
-          + pct(Math.abs(g.saving)) + (g.saving >= 0 ? ' 쌈' : ' 비쌈') + '</td></tr>'; }).join('');
+        return '<tr' + (c === v.cashPrice ? ' class="cur"' : '') + '><td>' + n0(c) + '</td><td>' + n0(g.unit) + '</td><td>' + n0(g.needCost) + '</td><td>' + saveTag(g.saving) + '</td></tr>'; }).join('');
   $('cNote').textContent = '나머지 값은 \'메소 옮기기\' 탭의 입력을 그대로 씁니다. 메소마켓 판매 · 구매 시세가 같으면 실제 단가는 시세와 상관없이 현금 시세와 수수료로만 정해집니다.';
+
+  last = { r, f };
+  bar();
 }
 
-document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
-}));
-ids.forEach(k => $(k).addEventListener('input', render));
-$('reset').addEventListener('click', () => { localStorage.removeItem(KEY); load(); render(); });
-load(); render();
+// Recalculate at most once per animation frame while typing.
+let raf = 0;
+const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); };
+
+function setTab(t) {
+  tab = t; store.set(TABKEY, t);
+  document.querySelectorAll('nav button').forEach(x => { const on = x.dataset.tab === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === t));
+  bar();
+}
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => { setTab(b.dataset.tab); window.scrollTo(0, 0); }));
+
+// Theme: auto -> light -> dark
+const THEMES = ['auto', 'light', 'dark'], TNAME = { auto:'자동', light:'라이트', dark:'다크' };
+function applyTheme(t) {
+  if (t === 'auto') { delete document.documentElement.dataset.theme; store.del(TKEY); }
+  else { document.documentElement.dataset.theme = t; store.set(TKEY, t); }
+  $('theme').textContent = '테마: ' + TNAME[t];
+  const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.removeAttribute('media'); m.content = dark ? '#0f1115' : '#f6f7f9'; });
+}
+let theme = store.get(TKEY) || 'auto';
+$('theme').addEventListener('click', () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; applyTheme(theme); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (theme === 'auto') applyTheme('auto'); });
+
+// Enter moves to the next input on phone keyboards
+const inputs = [...document.querySelectorAll('input')];
+inputs.forEach(el => {
+  el.addEventListener('input', schedule);
+  el.addEventListener('focus', () => el.select());
+  el.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const sec = el.closest('section'), own = [...sec.querySelectorAll('input')], i = own.indexOf(el);
+    if (i >= 0 && i < own.length - 1) own[i + 1].focus(); else el.blur();
+  });
+});
+$('aucPayer').addEventListener('change', schedule);
+$('reset').addEventListener('click', () => { store.del(KEY); load(); render(); });
+
+load(); applyTheme(theme); render();
+setTab(['t1', 't2', 't3'].includes(store.get(TABKEY)) ? store.get(TABKEY) : 't1');
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
 </script>
 </body>
 </html>
