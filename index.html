@@ -35,6 +35,7 @@
   th:first-child, td:first-child { text-align:left; }
   th { font-size:12.5px; color:var(--sub); font-weight:normal; }
   tr.cur td { background:#eef3ff; font-weight:bold; }
+  #mTable { font-size:13px; } #mTable td, #mTable th { white-space:nowrap; padding:7px 5px; }
   .good { color:var(--good); }
   .bad { color:var(--bad); }
   .note { font-size:12.5px; color:var(--sub); line-height:1.6; margin:8px 0 0; }
@@ -117,6 +118,15 @@
 
 <section id="t3">
   <div class="card">
+    <h2>구매량 · 현금 시세별 도착 메소와 비용</h2>
+    <div class="grid" style="grid-template-columns:1fr">
+      <div><label>구매량 (억, 쉼표로 여러 개)</label><input type="text" id="cmpAmts" inputmode="decimal"></div>
+      <div><label>현금 시세 (원 / 1억, 쉼표로 여러 개)</label><input type="text" id="cmpPrices" inputmode="decimal"></div>
+    </div>
+    <div style="overflow-x:auto; margin-top:10px"><table id="mTable"></table></div>
+    <p class="note">도착 메소는 구매량과 수수료로만 정해지고 현금 시세와는 상관없습니다. 표의 금액은 그만큼 사는 데 드는 현금입니다. 수수료와 메소마켓 시세는 '메소 옮기기' 탭의 입력을 씁니다.</p>
+  </div>
+  <div class="card">
     <h2>현금 시세별 실제 단가</h2>
     <table id="cTable"></table>
     <p class="note" id="cNote"></p>
@@ -141,7 +151,10 @@
 <script src="calc.js"></script>
 <script>
 const DEF = { cashPrice:850, buyAmt:100, aucFee:3, aucPayer:'me', sellPrice:1150, sellFee:1, buyPrice:1150, buyFee:0,
-              mpWon:1, target:100, itemPrice:10, itemFee:10, ratio:1150, minFee:1 };
+              mpWon:1, target:100, itemPrice:10, itemFee:10, ratio:1150, minFee:1,
+              cmpAmts:'50, 100, 200, 300, 500, 1000', cmpPrices:'800, 850, 900, 950, 1000' };
+const TEXT = ['aucPayer', 'cmpAmts', 'cmpPrices'];
+const list = s => String(s).split(/[,\s]+/).map(Number).filter(x => Number.isFinite(x) && x > 0);
 const KEY = 'mesoCalc_v1';
 const ids = Object.keys(DEF);
 const $ = id => document.getElementById(id);
@@ -156,11 +169,11 @@ function load() {
 }
 function read() {
   const v = {};
-  ids.forEach(k => { v[k] = (k === 'aucPayer') ? $(k).value : parseFloat($(k).value); });
+  ids.forEach(k => { v[k] = TEXT.includes(k) ? $(k).value : parseFloat($(k).value); });
   return v;
 }
 function valid(v) {
-  return ids.every(k => k === 'aucPayer' || Number.isFinite(v[k])) && v.buyAmt > 0 && v.sellPrice > 0 && v.buyPrice > 0
+  return ids.every(k => TEXT.includes(k) || Number.isFinite(v[k])) && v.buyAmt > 0 && v.sellPrice > 0 && v.buyPrice > 0
          && v.aucFee < 100 && v.sellFee < 100 && v.buyFee < 100 && v.target >= 0;
 }
 
@@ -203,6 +216,16 @@ function render() {
   $('iTable').innerHTML = '<tr><th>아이템 가격 (억)</th><th>수수료 (포인트)</th><th>수수료 (원)</th><th>합계 (원)</th></tr>'
     + prices.map(p => { const g = itemFeeCalc({ ...q, price:p });
         return '<tr' + (p === v.itemPrice ? ' class="cur"' : '') + '><td>' + n2(p) + '</td><td>' + n0(g.feeMp) + '</td><td>' + n0(g.feeWon) + '</td><td>' + n0(g.totalWon) + '</td></tr>'; }).join('');
+
+  // amount x cash price table
+  const amts = list(v.cmpAmts), cps = list(v.cmpPrices);
+  $('mTable').innerHTML = (amts.length && cps.length)
+    ? '<tr><th></th><th></th><th colspan="' + cps.length + '" style="text-align:center">현금 시세별 비용 (원)</th></tr>'
+      + '<tr><th>구매량 (억)</th><th>도착 (억)</th>' + cps.map(c => '<th>' + n0(c) + '원</th>').join('') + '</tr>'
+      + amts.map(a => { const g = routeCalc({ ...v, buyAmt:a });
+          return '<tr><td>' + n2(a) + '</td><td><b>' + n2(g.finalMeso) + '</b></td>' + cps.map(c => '<td>' + n0(a * c) + '</td>').join('') + '</tr>'; }).join('')
+      + '<tr><td colspan="2">실제 단가 (원 / 1억)</td>' + cps.map(c => '<td><b>' + n0(routeCalc({ ...v, cashPrice:c }).unit) + '</b></td>').join('') + '</tr>'
+    : '<tr><td>구매량과 현금 시세를 쉼표로 넣어 주세요.</td></tr>';
 
   // cash price table
   const base = Math.round(v.cashPrice / 50) * 50;
