@@ -1,5 +1,5 @@
 // Offline support: network first (always fresh when online), cached copy when offline.
-const CACHE = 'meso-v3';
+const CACHE = 'meso-v5';
 const FILES = ['./', './index.html', './calc.js', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
